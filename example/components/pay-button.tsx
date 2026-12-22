@@ -100,8 +100,18 @@ export function PayButton({ planId }: { planId: string }) {
 
   return (
     <>
-      <button onClick={pay} disabled={starting || checkout !== null}>
-        {checkout ? "Waiting for payment…" : "Pay with KHQR"}
+      <button
+        className="pay-method"
+        onClick={pay}
+        disabled={starting || checkout !== null}
+      >
+        <img src="/aba-khqr.svg" alt="" width={40} height={40} />
+        <span>
+          <strong>ABA KHQR</strong>
+          <small>
+            {checkout ? "Waiting for payment…" : "Scan to pay with any banking app"}
+          </small>
+        </span>
       </button>
       {error && <p role="alert">{error}</p>}
 

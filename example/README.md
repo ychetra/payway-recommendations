@@ -14,7 +14,7 @@ npm run fake-aba   # terminal 1
 npm run dev        # terminal 2
 ```
 
-Open http://localhost:3055, choose a plan and click "Pretend to pay" in the popup.
+Open http://localhost:3055, choose a plan, click "ABA KHQR" and then "Pretend to pay" in the popup.
 
 `fake-aba` is a tiny stand-in for ABA's API. It checks your hash with the same field order as ABA, so signing mistakes show up here too. It is not a full copy of ABA, so test in the real sandbox before you go live.
 
@@ -31,8 +31,10 @@ If `npm test` passes but ABA still answers "Wrong Hash", check that you copied t
 
 | Copy | What to change |
 | --- | --- |
-| `payway/` | Nothing. This is all the ABA code. |
-| `components/pay-button.tsx` | The text and styles |
+| `payway/` | Nothing for KHQR and cards. For WeChat or Alipay, set `checkForHours` to 168 in `config.ts`, because ABA doesn't send late payments back. |
+| `components/pay-button.tsx` and its CSS | Keep ABA's logo, name and text. They follow ABA's design rules. |
+| The "We accept" footer in `app/layout.tsx` | Add a logo for every payment option you turn on |
+| `public/*.svg` | Replace them with the newest logos from [ABA's guideline](https://www.figma.com/design/xS8d19OkA9jMh4gGsxUZPe/-External-Use--Merchant-Integration-Guideline---2.11) |
 | `app/api/checkout/route.ts` | The `cancel_url`, and the payment options if you want more than KHQR |
 | `app/api/orders/[tranId]/status/route.ts` | Nothing |
 | `app/api/cron/payway/route.ts` | Nothing. Call it every minute. |

@@ -127,6 +127,12 @@ test("the cron job finds a payment after the tab was closed", async () => {
   assert.equal((await db.orders.find(tooOld.tranId))?.status, "pending");
 });
 
+test("a late payment still unlocks access", async () => {
+  const order = await newOrder(3 * 60); // the 15 minutes ran out long ago
+  await reconcilePayWayOrders();
+  assert.equal((await db.access.find(order.userId)).length, 1);
+});
+
 test("the cron route needs the secret", async () => {
   const call = (authorization: string) =>
     cron.GET(new Request("https://app.test", { headers: { authorization } }));

@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { checkTransaction, type Order, type PaymentStatus } from "./check";
+import { payway } from "./config";
 
 export async function syncPayWayOrder(tranId: string): Promise<PaymentStatus> {
   const order = await db.orders.find(tranId);
@@ -27,7 +28,7 @@ async function settle(order: Order) {
 export async function reconcilePayWayOrders() {
   const orders = await db.orders.findPending({
     olderThanMinutes: 1,
-    newerThanHours: 24,
+    newerThanHours: payway.checkForHours,
   });
 
   for (const order of orders) {

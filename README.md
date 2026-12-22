@@ -11,7 +11,7 @@ This is how I recommend setting it up. I don't cover everything. Check [things t
 
 | 1. Pick a plan | 2. Scan the QR |
 | --- | --- |
-| ![Mockup of a checkout page with the Pro plan selected](images/1-checkout.png) | ![Mockup of the ABA PayWay popup with a sample KHQR code](images/2-khqr.png) |
+| ![Mockup of a checkout page with the Pro plan selected](images/1-plan.png) | ![Mockup of the ABA PayWay popup with a sample KHQR code](images/2-popup.png) |
 | **3. Wait for the server** | **4. Unlock access** |
 | ![Mockup of a page that is confirming the payment](images/3-confirming.png) | ![Mockup of a page showing the Pro plan is active](images/4-paid.png) |
 
@@ -84,6 +84,9 @@ export const payway = {
   baseUrl: process.env.PAYWAY_BASE_URL!,
   merchantId: process.env.PAYWAY_MERCHANT_ID!,
   apiKey: process.env.PAYWAY_API_KEY!, // server only
+  // How long the cron job keeps checking an unpaid order.
+  // Use 168 (7 days) if you accept WeChat or Alipay.
+  checkForHours: 24,
 };
 ```
 
@@ -368,8 +371,18 @@ export function PayButton({ planId }: { planId: string }) {
 
   return (
     <>
-      <button onClick={pay} disabled={starting || checkout !== null}>
-        {checkout ? "Waiting for payment…" : "Pay with KHQR"}
+      <button
+        className="pay-method"
+        onClick={pay}
+        disabled={starting || checkout !== null}
+      >
+        <img src="/aba-khqr.svg" alt="" width={40} height={40} />
+        <span>
+          <strong>ABA KHQR</strong>
+          <small>
+            {checkout ? "Waiting for payment…" : "Scan to pay with any banking app"}
+          </small>
+        </span>
       </button>
       {error && <p role="alert">{error}</p>}
 
@@ -391,6 +404,35 @@ export function PayButton({ planId }: { planId: string }) {
   );
 }
 ```
+
+### Follow ABA's design rules
+
+ABA says you must follow their [Merchant Integration Guideline](https://www.figma.com/design/xS8d19OkA9jMh4gGsxUZPe/-External-Use--Merchant-Integration-Guideline---2.11). You need two things on your site:
+
+1. **A payment method section** where the customer picks how to pay. The button above is that section for KHQR.
+2. **A "We accept" strip** in your footer, with the logo of every payment option you turned on.
+
+```tsx
+<footer>
+  We accept:
+  <img src="/we-accept-aba-khqr.svg" alt="ABA and KHQR" width={72} height={20} />
+</footer>
+```
+
+These are the rules from version 2.11 that matter most for the code above:
+
+| What | Rule |
+| --- | --- |
+| Name and text | "ABA KHQR", then "Scan to pay with any banking app" |
+| Text color | `#697386` for the second line |
+| Space | At least 10px between the logo and the text, and 4px between the two lines |
+| "We accept" strip | Logos 20px high, 4px apart |
+| Logos | Don't recolor, stretch, rotate or add a shadow to them. Don't use old versions. |
+| Other payment providers | Show all logos at the same size, with ABA's options first if you can |
+
+One page says logos must be at least 40px high, but ABA's own strip uses 20px. I use 40px in the payment section and 20px in the strip, like their drawings.
+
+The [example](example/app/globals.css) has the CSS. Get the newest logos from ABA's file before you go live.
 
 ### Ask ABA if it was paid
 
@@ -533,7 +575,7 @@ Run this every minute.
 export async function reconcilePayWayOrders() {
   const orders = await db.orders.findPending({
     olderThanMinutes: 1,
-    newerThanHours: 24,
+    newerThanHours: payway.checkForHours,
   });
 
   for (const order of orders) {
@@ -593,7 +635,23 @@ To turn it on, add `return_url` to your fields. It must be **Base64-encoded**, u
 
 ### Always set `lifetime`
 
-The default is 30 days, but `check-transaction-2` only finds orders from the last 7 days. Someone could pay an order you can no longer look up that way. I use 15 minutes. ABA says a KHQR payment made after that is sent back to the payer.
+The default is 30 days, but `check-transaction-2` only finds orders from the last 7 days. Someone could pay an order you can no longer look up that way. I use 15 minutes.
+
+### Watch out for late WeChat and Alipay payments
+
+What happens when someone pays after `lifetime` runs out depends on how they pay:
+
+| Payment | After the time runs out |
+| --- | --- |
+| ABA PAY or card | The payment does not go through |
+| KHQR | ABA rejects it and sends the money back |
+| WeChat or Alipay | **The money is not sent back** |
+
+So with WeChat or Alipay, you can get money for an order your app already gave up on. If you turn them on:
+
+- Set `checkForHours` to 168. The cron job then checks for 7 days, which is as far back as `check-transaction-2` can look. A late payment still unlocks access.
+- Don't delete unpaid orders or mark them as expired for good. `syncPayWayOrder` needs them.
+- If a late order must not go through, such as a sold-out ticket, call ABA's [Close Transaction API](https://developer.payway.com.kh/ecommerce-checkout/close-transaction) when the time runs out. ABA says it rejects or reverses any payment after that. I haven't tested this with WeChat or Alipay.
 
 ### `AbaPayway` is not on `window`
 
@@ -630,12 +688,12 @@ You can send a list of products in `items`, but ABA doesn't use its prices for a
 - [ ] Open another user's order URL. You get a 404.
 - [ ] Block ABA's API and pay. The page says "still confirming", not "failed".
 - [ ] Search your browser bundle for the API key. It isn't there.
+- [ ] Compare your payment section and "We accept" strip with ABA's guideline.
 - [ ] Make one small real payment with the live keys.
 
 ## Things that are still your problem
 
 - Getting a merchant account and passing ABA's checks
-- Following ABA's rules for showing their logo and payment options
 - Renewals. This guide covers one-time payments. For automatic charges, read ABA's [Credentials on File](https://developer.payway.com.kh/credentials-on-file/overview) docs
 - Invoices and tax
 - Refund rules and who can approve one
@@ -643,7 +701,7 @@ You can send a list of products in `items`, but ABA doesn't use its prices for a
 
 ## License and disclaimer
 
-[MIT](LICENSE). You can use, change and sell this code for free. Keep the license text with it.
+[MIT](LICENSE). You can use, change and sell this code for free. Keep the license text with it. The license does not cover the ABA and KHQR logos. They belong to their owners.
 
 Use it at your own risk. I am not liable for lost money, failed payments or any other damage from using this guide or its code. ABA can change its API at any time, and I don't promise to keep this repo up to date. Check the [official docs](https://developer.payway.com.kh) and test everything yourself before you take real payments.
 
