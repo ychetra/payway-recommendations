@@ -9,7 +9,7 @@ This is how I recommend setting it up. I don't cover everything. Check [things t
 
 | 1. Pick a plan | 2. Scan the QR |
 | --- | --- |
-| ![Mockup of a checkout page with the Pro plan selected](images/1-checkout.png) | ![Mockup of the ABA PayWay popup with a sample KHQR code](images/2-scan.png) |
+| ![Mockup of a checkout page with the Pro plan selected](images/1-checkout.png) | ![Mockup of the ABA PayWay popup with a sample KHQR code](images/2-khqr.png) |
 | **3. Wait for the server** | **4. Unlock access** |
 | ![Mockup of a page that is confirming the payment](images/3-confirming.png) | ![Mockup of a page showing the Pro plan is active](images/4-paid.png) |
 
