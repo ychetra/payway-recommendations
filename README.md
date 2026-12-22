@@ -7,6 +7,8 @@ ABA PayWay lets people in Cambodia pay on your site with KHQR, cards and more. G
 
 This is how I recommend setting it up. I don't cover everything. Check [things that are still your problem](#things-that-are-still-your-problem) for what I leave out.
 
+**Want working code?** The [`example`](example) folder is a small Next.js app with this whole flow. You can run it without an ABA account and copy its `payway/` folder into your project.
+
 | 1. Pick a plan | 2. Scan the QR |
 | --- | --- |
 | ![Mockup of a checkout page with the Pro plan selected](images/1-checkout.png) | ![Mockup of the ABA PayWay popup with a sample KHQR code](images/2-khqr.png) |
@@ -203,7 +205,7 @@ Save the order **before** you talk to ABA. If you don't, someone can pay for an 
 import { randomBytes } from "node:crypto";
 
 export async function POST(req: Request) {
-  const user = await auth(req);
+  const user = await auth();
   const { planId } = await req.json();
 
   const plan = await db.plans.find(planId);
@@ -504,7 +506,7 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ tranId: string }> },
 ) {
-  const user = await auth(req);
+  const user = await auth();
   const { tranId } = await params;
 
   const order = await db.orders.find(tranId);
@@ -638,5 +640,11 @@ You can send a list of products in `items`, but ABA doesn't use its prices for a
 - Invoices and tax
 - Refund rules and who can approve one
 - Prices in KHR, which have no cents
+
+## License and disclaimer
+
+[MIT](LICENSE). You can use, change and sell this code for free. Keep the license text with it.
+
+Use it at your own risk. I am not liable for lost money, failed payments or any other damage from using this guide or its code. ABA can change its API at any time, and I don't promise to keep this repo up to date. Check the [official docs](https://developer.payway.com.kh) and test everything yourself before you take real payments.
 
 Found a mistake? Open an issue or a pull request.
