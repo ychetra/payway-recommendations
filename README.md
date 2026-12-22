@@ -9,11 +9,11 @@ This is how I recommend setting it up. I don't cover everything. Check [things t
 
 | 1. Pick a plan | 2. Scan the QR |
 | --- | --- |
-| ![Mockup of a checkout page with the Pro plan selected](images/1-checkout.png) | ![Mockup of a payment popup with a sample QR code](images/2-scan.png) |
+| ![Mockup of a checkout page with the Pro plan selected](images/1-checkout.png) | ![Mockup of the ABA PayWay popup with a sample KHQR code](images/2-scan.png) |
 | **3. Wait for the server** | **4. Unlock access** |
 | ![Mockup of a page that is confirming the payment](images/3-confirming.png) | ![Mockup of a page showing the Pro plan is active](images/4-paid.png) |
 
-_These are mockups of a made-up app. The real popup is drawn by PayWay._
+_These are mockups of a made-up app. PayWay draws the real popup. The QR code here only holds a short text, so you can't pay with it. ABA PayWay and KHQR logos belong to their owners._
 
 ### Pre-requirements
 
@@ -63,7 +63,7 @@ sequenceDiagram
         S->>S: If approved, unlock access once
         S-->>U: pending or paid
     end
-    Note over S,A: A cron job asks the same question if the tab was closed
+    Note over S,A: Cron asks too, every minute
 ```
 
 The last step matters most. People pay on their phone and close the laptop. Without the cron job, they paid and got nothing.
